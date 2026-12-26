@@ -1,9 +1,11 @@
 [package]
 name = "plato-i2i"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "I2I inter-agent protocol — message formatting, routing, trust-weighted delivery"
 license = "MIT"
+repository = "https://github.com/SuperInstance/plato-i2i"
+exclude = ["dist/", "src/plato_i2i/", "src/plato_i2i.egg-info/", "tests/*.py", "pyproject.toml", ".github/"]
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }

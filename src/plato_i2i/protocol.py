@@ -95,17 +95,17 @@ class I2IProtocol:
         sender = remainder[:arrow].strip()
         after_arrow = remainder[arrow + 2 :].strip()
 
-        em_dash = after_arrow.find("—")
-        if em_dash == -1:
-            # Fallback to regular hyphen/dash for convenience
-            em_dash = after_arrow.find("- ")
-            if em_dash == -1:
-                raise ValueError("Missing '—' content separator")
-            recipient = after_arrow[:em_dash].strip()
-            content = after_arrow[em_dash + 1 :].strip()
-        else:
-            recipient = after_arrow[:em_dash].strip()
-            content = after_arrow[em_dash + 1 :].strip()
+        # The content starts at the first "—" or "- ". Text after it, with
+        # more dashes, is content.
+        found = [at for at in (after_arrow.find("—"), after_arrow.find("- ")) if at != -1]
+        if not found:
+            raise ValueError("Missing '—' content separator")
+        at = min(found)
+        recipient = after_arrow[:at].strip()
+        content = after_arrow[at + 1 :].strip()
+
+        if not (msg_type and sender and recipient and content):
+            raise ValueError("Type, sender, recipient and content must not be empty")
 
         return I2IMessage(
             sender=sender,
@@ -193,8 +193,10 @@ class I2IProtocol:
         Returns:
             ``True`` if *message* meets or exceeds the threshold.
         """
-        msg_rank = cls._PRIORITY_RANK.get(message.priority, 99)
-        threshold_rank = cls._PRIORITY_RANK.get(min_priority, 99)
+        msg_rank = cls._PRIORITY_RANK.get(message.priority)
+        threshold_rank = cls._PRIORITY_RANK.get(min_priority)
+        if msg_rank is None or threshold_rank is None:
+            return False
         return msg_rank <= threshold_rank
 
 
