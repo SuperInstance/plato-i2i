@@ -98,7 +98,10 @@ impl I2IProtocol {
             return Err("Message must start with '[I2I:'".to_string());
         }
 
-        let type_end = raw[5..].find(']').ok_or("Missing closing ']' for message type")? + 5;
+        let type_end = raw[5..]
+            .find(']')
+            .ok_or("Missing closing ']' for message type")?
+            + 5;
         let msg_type = raw[5..type_end].trim().to_string();
         let remainder = raw[type_end + 1..].trim();
 
@@ -113,7 +116,9 @@ impl I2IProtocol {
                 after_arrow[idx + 1..].trim().to_string(),
             ),
             None => {
-                let fallback = after_arrow.find("- ").ok_or("Missing '—' content separator")?;
+                let fallback = after_arrow
+                    .find("- ")
+                    .ok_or("Missing '—' content separator")?;
                 (
                     after_arrow[..fallback].trim().to_string(),
                     after_arrow[fallback + 1..].trim().to_string(),
@@ -142,7 +147,8 @@ impl I2IProtocol {
     /// # Errors
     /// Returns an error if *raw* is not valid JSON or missing required keys.
     pub fn deserialize(raw: &str) -> Result<I2IMessage, String> {
-        let payload: serde_json::Value = serde_json::from_str(raw).map_err(|e| format!("Invalid JSON: {e}"))?;
+        let payload: serde_json::Value =
+            serde_json::from_str(raw).map_err(|e| format!("Invalid JSON: {e}"))?;
 
         let required = ["sender", "recipient", "msg_type", "content"];
         for key in &required {
@@ -200,7 +206,11 @@ impl TrustRouter {
     ///
     /// # Errors
     /// Returns an error if *trust_level* is outside the `[0.0, 1.0]` range.
-    pub fn add_trust(&mut self, agent_id: impl Into<String>, trust_level: f64) -> Result<(), String> {
+    pub fn add_trust(
+        &mut self,
+        agent_id: impl Into<String>,
+        trust_level: f64,
+    ) -> Result<(), String> {
         if !(0.0..=1.0).contains(&trust_level) {
             return Err("trust_level must be between 0.0 and 1.0".to_string());
         }
