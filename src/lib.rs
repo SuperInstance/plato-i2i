@@ -109,22 +109,19 @@ impl I2IProtocol {
         let sender = remainder[..arrow].trim().to_string();
         let after_arrow = remainder[arrow + 2..].trim();
 
-        let em_dash = after_arrow.find('—');
-        let (recipient, content) = match em_dash {
-            Some(idx) => (
-                after_arrow[..idx].trim().to_string(),
-                after_arrow[idx + 1..].trim().to_string(),
-            ),
-            None => {
-                let fallback = after_arrow
-                    .find("- ")
-                    .ok_or("Missing '—' content separator")?;
-                (
-                    after_arrow[..fallback].trim().to_string(),
-                    after_arrow[fallback + 1..].trim().to_string(),
-                )
-            }
-        };
+        // The content starts at the first "—" or "- ". Text after it, with
+        // more dashes, is content.
+        let (at, width) = [("—", '—'.len_utf8()), ("- ", 1)]
+            .iter()
+            .filter_map(|(mark, width)| after_arrow.find(mark).map(|at| (at, *width)))
+            .min()
+            .ok_or("Missing '—' content separator")?;
+        let recipient = after_arrow[..at].trim().to_string();
+        let content = after_arrow[at + width..].trim().to_string();
+
+        if msg_type.is_empty() || sender.is_empty() || recipient.is_empty() || content.is_empty() {
+            return Err("Type, sender, recipient and content must not be empty".to_string());
+        }
 
         Ok(I2IMessage {
             sender,
@@ -175,14 +172,19 @@ impl I2IProtocol {
     /// Block messages whose priority is below the supplied threshold.
     ///
     /// Lower numeric rank == higher priority (`P0` > `P1` > `P2`).
+    /// Only these three names count. With any other threshold, or any other
+    /// message priority, the message is blocked.
     pub fn priority_gate(message: &I2IMessage, min_priority: &str) -> bool {
         let rank = |p: &str| match p {
-            "P0" => 0,
-            "P1" => 1,
-            "P2" => 2,
-            _ => 99,
+            "P0" => Some(0),
+            "P1" => Some(1),
+            "P2" => Some(2),
+            _ => None,
         };
-        rank(&message.priority) <= rank(min_priority)
+        match (rank(&message.priority), rank(min_priority)) {
+            (Some(message), Some(min)) => message <= min,
+            _ => false,
+        }
     }
 }
 
